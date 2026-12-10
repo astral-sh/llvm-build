@@ -1,0 +1,16 @@
+# Build the profile runtime without glibc's string inlines, so it references
+# strdup rather than the glibc-only __strdup and links against musl.
+--- a/compiler-rt/lib/profile/CMakeLists.txt
++++ b/compiler-rt/lib/profile/CMakeLists.txt
+@@ -175,6 +175,11 @@
+ 
+ # We don't use the C++ Standard Library here, so avoid including it by mistake.
+ append_list_if(COMPILER_RT_HAS_NOSTDINCXX_FLAG -nostdinc++ EXTRA_FLAGS)
++
++# Old glibc headers map strdup to __strdup when optimizing, and musl has no
++# __strdup. Keep the plain symbol so PGO builds can link against musl.
++list(APPEND EXTRA_FLAGS -D__NO_STRING_INLINES)
++
+ # XRay uses C++ standard library headers.
+ string(REGEX REPLACE "-?-stdlib=[a-zA-Z+]*" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+ 
